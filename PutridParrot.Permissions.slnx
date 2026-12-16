@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PutridParrot.Permissions/PutridParrot.Permissions.csproj" />
+    <Project Path="src/PutridParrot.Permissions.EntityFrameworkCore/PutridParrot.Permissions.EntityFrameworkCore.csproj" />
+    <Project Path="src/PutridParrot.Permissions.AspNetCore/PutridParrot.Permissions.AspNetCore.csproj" />
+    <Project Path="src/PutridParrot.Permissions.Client/PutridParrot.Permissions.Client.csproj" />
+    <Project Path="src/PutridParrot.Permissions.MultiTenant/PutridParrot.Permissions.MultiTenant.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Shop/Shop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PutridParrot.Permissions.Tests/PutridParrot.Permissions.Tests.csproj" />
+  </Folder>
+</Solution>

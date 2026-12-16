@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Takes the company for PutridParrot.Permissions from PutridParrot.MultiTenant's current tenant.</Description>
+    <!-- PutridParrot.MultiTenant isn't on NuGet yet, so this can't be published either. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PutridParrot.Permissions.AspNetCore/PutridParrot.Permissions.AspNetCore.csproj" />
+    <ProjectReference Include="../../../PutridParrot.MultiTenant/src/PutridParrot.MultiTenant/PutridParrot.MultiTenant.csproj" />
+  </ItemGroup>
+</Project>

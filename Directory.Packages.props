@@ -1,0 +1,23 @@
+<Project>
+  <!-- The libraries depend on the first release of each major version, so they never force an app to upgrade a patch. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <DotNetPackages>10.0.0</DotNetPackages>
+    <DotNetTestPackages>10.0.16</DotNetTestPackages>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <DotNetPackages>11.0.0</DotNetPackages>
+    <DotNetTestPackages>11.0.1</DotNetTestPackages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(DotNetPackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="$(DotNetPackages)" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="$(DotNetPackages)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(DotNetPackages)" />
+    <!-- Samples and tests -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(DotNetTestPackages)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(DotNetTestPackages)" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>

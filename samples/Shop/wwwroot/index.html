@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop: permissions sample</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d9de, #3b4148); --soft: light-dark(#f4f6f8, #1d2125); --no: light-dark(#a3261b, #ff9a8f); --yes: light-dark(#17693a, #7fd6a0); --pick: light-dark(#fff1c2, #4d3f10); }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 0 auto; padding: 1rem; }
+  header { border: 1px dashed var(--line); padding: .75rem 1rem; border-radius: .5rem; }
+  section { margin-top: 2rem; }
+  h2 { font-size: 1.2rem; margin-bottom: .5rem; }
+  button, select, input { font: inherit; padding: .3rem .7rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
+  pre { background: var(--soft); padding: 1rem; border-radius: .5rem; overflow-x: auto; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; }
+  .tree details, .tree .step { margin-left: 1.25rem; }
+  .tree summary { cursor: pointer; }
+  .tree .step { font-family: ui-monospace, monospace; font-size: .875rem; white-space: pre-wrap; }
+  .decided { background: var(--pick); border-radius: .25rem; }
+  .no { color: var(--no); } .yes { color: var(--yes); }
+  #message { min-height: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>Shop</h1>
+<header>
+  <label>Demo sign-in (no password, for this sample only): <select id="who"></select></label>
+  <div id="message" role="status"></div>
+</header>
+
+<section>
+  <h2>Product</h2>
+  <p id="product"></p>
+  <div class="row">
+    <button id="name">Edit name</button>
+    <button id="price">Edit price</button>
+    <button id="approve">Approve</button>
+    <button id="attach">Save attachment</button>
+  </div>
+</section>
+
+<section>
+  <h2>Invoices</h2>
+  <table><thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Paid</th><th></th></tr></thead><tbody id="invoices"></tbody></table>
+</section>
+
+<section id="admin" hidden>
+  <h2>Permissions</h2>
+  <div class="row">
+    <label>User <select id="user"></select></label>
+    <label>Invoice <input id="invoice" inputmode="numeric" size="6" placeholder="any"></label>
+  </div>
+
+  <h3>Their roles</h3>
+  <div id="roles" class="row"></div>
+
+  <h3>Why can't they…?</h3>
+  <form id="ask" class="row">
+    <input id="question" size="32" value="save attachment" aria-label="What can't they do?">
+    <button>Ask</button>
+  </form>
+  <pre id="answer" hidden></pre>
+  <div id="fixes" class="row"></div>
+
+  <h3>Everything they can do</h3>
+  <label><input type="checkbox" id="refused"> Only what's refused</label>
+  <div id="tree" class="tree"></div>
+
+  <h3>Change a setting</h3>
+  <form id="set" class="row">
+    <select id="target" aria-label="For"></select>
+    <input id="newRole" size="16" maxlength="100" placeholder="Name of the role" aria-label="Name of the new role" hidden>
+    <select id="permission" aria-label="Permission"></select>
+    <select id="value" aria-label="Value"></select>
+    <button>Save</button>
+  </form>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+// Text always goes in as text, never as HTML.
+const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: className ?? '' });
+let permissions = {};
+
+async function call(method, url, body) {
+  const response = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  if (!response.ok) {
+    $('message').textContent = `${method} ${url} answered ${response.status}${response.status === 403 ? ': not allowed' : ''}`;
+    return null;
+  }
+  return response.status === 204 ? true : response.json();
+}
+
+const canRead = key => ['Read', 'Write'].includes(permissions[key]);
+const canWrite = key => permissions[key] === 'Write';
+const can = key => permissions[key] === 'Allow';
+
+async function refresh() {
+  permissions = (await call('GET', '/permissions'))?.values ?? {};
+
+  const product = canRead('product.name') ? await call('GET', '/product') : null;
+  $('product').textContent = product ? `${product.name}, ${product.price ?? 'price hidden'}${product.isApproved ? ', approved' : ''}` : "You can't see products.";
+  $('name').hidden = !canRead('product.name');       $('name').disabled = !canWrite('product.name');
+  $('price').hidden = !canRead('product.price');     $('price').disabled = !canWrite('product.price');
+  $('approve').hidden = !can('product.approve');
+  $('attach').disabled = !(canRead('document') && canWrite('document.attachments'));
+
+  $('invoices').replaceChildren(...(await call('GET', '/invoices') ?? []).map(invoice => {
+    const row = el('tr');
+    row.append(el('td', invoice.id), el('td', invoice.customer), el('td', invoice.total), el('td', invoice.isPaid ? 'Yes' : 'No'));
+    const edit = el('button', 'Add 10');
+    edit.disabled = !invoice.canEdit;
+    edit.setAttribute('aria-label', `Add 10 to invoice ${invoice.id}`);
+    edit.onclick = () => act('PUT', `/invoices/${invoice.id}`, { total: invoice.total + 10 });
+    const cell = el('td'); cell.append(edit); row.append(cell);
+    return row;
+  }));
+
+  $('admin').hidden = !can('permissions.manage');
+  if (!$('admin').hidden) await showUser();
+}
+
+async function showUser() {
+  const roles = await call('GET', '/admin/roles') ?? [];
+  $('roles').replaceChildren(...roles.map(role => {
+    const label = el('label'), box = el('input');
+    box.type = 'checkbox';
+    box.checked = role.userIds.includes($('user').value);
+    box.onchange = () => act(box.checked ? 'PUT' : 'DELETE', `/admin/roles/${encodeURIComponent(role.name)}/users/${encodeURIComponent($('user').value)}`);
+    label.append(box, ` ${role.name}`);
+    return label;
+  }));
+
+  const chosen = $('target').value;
+  $('target').replaceChildren(new Option('Company default', 'company'), ...roles.map(role => new Option(`Role: ${role.name}`, `role:${role.name}`)),
+    new Option('New role…', 'new'), new Option('This user only', 'user'));
+  $('target').value = chosen;
+  if (!$('target').value) $('target').value = 'company';
+  showNewRole();
+  await showTree();
+}
+
+function showNewRole() {
+  $('newRole').hidden = !($('newRole').required = $('target').value === 'new');
+}
+
+async function act(method, url, body) {
+  $('message').textContent = '';
+  if (await call(method, url, body)) $('message').textContent = 'Saved';
+  await refresh();
+}
+
+const invoiceQuery = () => $('invoice').value ? `&invoiceId=${encodeURIComponent($('invoice').value)}` : '';
+
+async function showTree() {
+  const tree = await call('GET', `/admin/tree/${$('user').value}?onlyRefused=${$('refused').checked}${invoiceQuery()}`);
+  $('tree').replaceChildren(...(tree ? [draw(tree)] : []));
+}
+
+function draw(node) {
+  const details = el('details');
+  details.open = true;
+  const summary = el('summary', node.name + ' ');
+  if (node.result) summary.append(el('strong', node.result, node.isRefused ? 'no' : 'yes'), ` ${node.summary}`);
+  details.append(summary,
+    ...node.steps.map(step => el('div', `${step.layer}: ${step.value ?? 'not set'}${step.decided ? ' ◄ decided here' : ''}${step.note ? ` (${step.note})` : ''}`, step.decided ? 'step decided' : 'step')),
+    ...node.children.map(draw));
+  return details;
+}
+
+async function ask() {
+  const why = await call('GET', `/admin/why/${$('user').value}?question=${encodeURIComponent($('question').value)}${invoiceQuery()}`);
+  $('answer').hidden = !why;
+  $('fixes').replaceChildren();
+  if (!why) return;
+  $('answer').textContent = why.answer + (why.others.length ? `\n\nAlso matches: ${why.others.join(', ')}` : '');
+  $('fixes').append(...why.fixes.map(fix => {
+    const button = el('button', fix);
+    button.onclick = async () => {
+      await act('POST', `/admin/fix/${$('user').value}`, { item: why.item, fix, invoiceId: $('invoice').value ? Number($('invoice').value) : null });
+      await ask();
+    };
+    return button;
+  }));
+}
+
+function showValues() {
+  const choices = ['Allow', 'Deny'].includes(permissions[$('permission').value]) ? ['Allow', 'Deny'] : ['None', 'Read', 'Write'];
+  $('value').replaceChildren(new Option('Reset', ''), ...choices.map(choice => new Option(choice)));
+}
+
+async function signIn() {
+  $('message').textContent = '';
+  await call('POST', `/demo/sign-in/${$('who').value}`);
+  $('answer').hidden = true; $('fixes').replaceChildren(); $('invoice').value = '';
+  permissions = (await call('GET', '/permissions'))?.values ?? {};
+  if (can('permissions.manage')) {
+    $('user').replaceChildren(...(await call('GET', '/admin/users') ?? []).map(user => new Option(user.name, user.id)));
+    $('user').selectedIndex = Math.min(1, $('user').length - 1);
+    $('permission').replaceChildren(...Object.keys(permissions).map(key => new Option(key)));
+    showValues();
+  }
+  await refresh();
+}
+
+$('who').onchange = signIn;
+$('user').onchange = showUser;
+$('target').onchange = showNewRole;
+$('refused').onchange = $('invoice').onchange = showTree;
+$('permission').onchange = showValues;
+$('ask').onsubmit = event => { event.preventDefault(); ask(); };
+$('set').onsubmit = event => {
+  event.preventDefault();
+  const target = $('target').value;
+  const role = target === 'new' ? $('newRole').value : target.startsWith('role:') ? target.slice(5) : null;
+  act('PUT', '/admin/settings', { userId: target === 'user' ? $('user').value : null, role, permission: $('permission').value, value: $('value').value });
+};
+$('name').onclick = () => { const name = prompt('New name'); if (name) act('PUT', '/product/name', { name }); };
+$('price').onclick = () => { const price = parseFloat(prompt('New price')); if (!isNaN(price)) act('PUT', '/product/price', { price }); };
+$('approve').onclick = () => act('POST', '/product/approve');
+$('attach').onclick = () => act('POST', '/attachments');
+
+(async () => {
+  $('who').append(...(await call('GET', '/demo/users')).map(user => new Option(`${user.name}, ${user.company}`, user.id)));
+  await signIn();
+})();
+</script>
+</body>
+</html>

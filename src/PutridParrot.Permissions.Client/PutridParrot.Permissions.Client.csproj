@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Gives desktop and mobile apps the signed-in user's permissions, including while offline.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PutridParrot.Permissions/PutridParrot.Permissions.csproj" />
+  </ItemGroup>
+</Project>

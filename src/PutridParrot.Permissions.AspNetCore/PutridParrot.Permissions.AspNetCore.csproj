@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Protects ASP.NET Core endpoints with PutridParrot.Permissions, and tells clients what the signed-in user can do.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../PutridParrot.Permissions/PutridParrot.Permissions.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Stores PutridParrot.Permissions settings in your own Entity Framework Core DbContext.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <ProjectReference Include="../PutridParrot.Permissions/PutridParrot.Permissions.csproj" />
+  </ItemGroup>
+</Project>
